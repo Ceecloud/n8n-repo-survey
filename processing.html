@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Submit Repo</title>
+</head>
+<body>
+  <h1>Submit GitHub Repository</h1>
+  <form id="repoForm">
+    <input type="text" id="repoUrl" placeholder="GitHub Repo URL" required />
+    <button type="submit">Submit</button>
+  </form>
+
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+    const supabaseUrl = 'https://tcczvqkbuxfhipepdkgx.supabase.co'
+    const supabaseKey = 'YOUR_ANON_KEY'
+    const supabase = createClient(supabaseUrl, supabaseKey)
+
+    const form = document.getElementById('repoForm')
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const repoUrl = document.getElementById('repoUrl').value
+
+      // Get logged-in user
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) {
+        alert('You must log in first!')
+        return
+      }
+
+      // Call n8n webhook
+      const webhookUrl = 'http://localhost:5678/webhook-test/submit-repo'
+      const response = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          repo_url: repoUrl,
+          user_id: session.user.id
+        })
+      })
+
+      if (response.ok) {
+        window.location.href = 'success.html'
+      } else {
+        alert('Submission failed!')
+      }
+    })
+  </script>
+</body>
+</html>

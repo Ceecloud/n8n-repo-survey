@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Repo Survey Submission</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; }
+    h1 { text-align: center; }
+    input, button { width: 100%; padding: 10px; margin: 10px 0; font-size: 16px; }
+    .hidden { display: none; }
+    .message { padding: 15px; border-radius: 5px; margin-top: 20px; }
+    .success { background-color: #d4edda; color: #155724; }
+    .error { background-color: #f8d7da; color: #721c24; }
+  </style>
+</head>
+<body>
+
+<h1>Repo Survey Submission</h1>
+
+<!-- Login Section -->
+<div id="login-section">
+  <button id="login-github">Login with GitHub</button>
+</div>
+
+<!-- Submission Form -->
+<div id="form-section" class="hidden">
+  <p>Logged in as <span id="user-name"></span></p>
+  <input type="text" id="repo-url" placeholder="Enter repository URL" />
+  <button id="submit-repo">Submit Repo</button>
+</div>
+
+<!-- Messages -->
+<div id="message" class="message hidden"></div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+  // Supabase setup
+  const SUPABASE_URL = 'https://tcczvqkbuxfhipepdkgx.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRjY3p2cWtidXhmaGlwZXBka2d4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA4ODY4MjUsImV4cCI6MjA4NjQ2MjgyNX0.PBfWC3G0LREOvc2v6TB4BxQfzjShDAbBDm-2lyfQpLk';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const loginBtn = document.getElementById('login-github');
+  const formSection = document.getElementById('form-section');
+  const loginSection = document.getElementById('login-section');
+  const userNameEl = document.getElementById('user-name');
+  const repoUrlInput = document.getElementById('repo-url');
+  const submitBtn = document.getElementById('submit-repo');
+  const messageEl = document.getElementById('message');
+
+  let user = null;
+
+  // GitHub OAuth login
+  loginBtn.addEventListener('click', async () => {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'github',
+    });
+    if (error) {
+      showMessage(`Login failed: ${error.message}`, 'error');
+      return;
+    }
+    // Redirect happens automatically; after redirect page reloads
+  });
+
+  // Check session on load
+  window.addEventListener('load', async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session && session.user) {
+      user = session.user;
+      loginSection.classList.add('hidden');
+      formSection.classList.remove('hidden');
+      userNameEl.textContent = user.user_metadata.full_name || user.email || user.id;
+    }
+  });
+
+  // Submit repo
+  submitBtn.addEventListener('click', async () => {
+    const repoUrl = repoUrlInput.value.trim();
+    if (!repoUrl) {
+      showMessage('Please enter a repository URL.', 'error');
+      return;
+    }
+
+    try {
+      const response = await fetch('https://ceecloud.app.n8n.cloud/webhook/submit-repo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          repo_url: repoUrl,
+          owner: user.user_metadata.user_name || user.user_metadata.login || user.id,
+          name: repoUrl.split('/').pop().replace('.git', ''),
+        }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      showMessage('Repository submitted successfully!', 'success');
+      repoUrlInput.value = '';
+    } catch (err) {
+      showMessage(`Error submitting repo: ${err.message}`, 'error');
+    }
+  });
+
+  function showMessage(msg, type) {
+    messageEl.textContent = msg;
+    messageEl.className = `message ${type}`;
+    messageEl.classList.remove('hidden');
+  }
+</script>
+
+</body>
+</html>
+
+
+
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Repo Survey Submission</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f6f8fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      background: white;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    h2 {
+      margin-bottom: 16px;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 16px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      background: #24292f;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #000;
+    }
+
+    .error {
+      color: red;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>Repo Survey Submission</h2>
+
+    <label>GitHub Repository URL</label>
+    <input
+      type="text"
+      id="repoUrl"
+      placeholder="https://github.com/username/repo"
+    />
+
+    <button onclick="submitRepo()">Submit Repo</button>
+
+    <div id="error" class="error"></div>
+  </div>
+
+  <script>
+    async function submitRepo() {
+      const repoUrl = document.getElementById("repoUrl").value.trim();
+      const errorDiv = document.getElementById("error");
+      errorDiv.textContent = "";
+
+      if (!repoUrl || !repoUrl.includes("github.com")) {
+        errorDiv.textContent = "Please enter a valid GitHub repository URL.";
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          "https://ceecloud.app.n8n.cloud/webhook/submit-repo",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              repo_url: repoUrl
+            })
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Request failed");
+        }
+
+        // go to success page
+        window.location.href = "success.html";
+
+      } catch (err) {
+        errorDiv.textContent = "Error submitting repo. Please try again.";
+        console.error(err);
+      }
+    }
+  </script>
+
+</body>
+</html> -->
+
+
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Repo Survey Submission</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    input, button { padding: 8px; margin: 4px 0; width: 100%; }
+    button { cursor: pointer; }
+    .success { color: green; }
+    .error { color: red; }
+  </style>
+</head>
+<body>
+  <h2>Repo Survey Submission</h2>
+  <div id="user-info">Logged in as <span id="username">Achukwu cynthia Chidera</span></div>
+
+  <label for="repo-url">Repository URL:</label>
+  <input type="text" id="repo-url" placeholder="https://github.com/username/repo.git">
+  
+  <button id="submit-repo">Submit Repo</button>
+
+  <div id="message"></div>
+
+  <script>
+    const submitButton = document.getElementById('submit-repo');
+    const messageDiv = document.getElementById('message');
+
+    submitButton.addEventListener('click', async () => {
+      const repoUrl = document.getElementById('repo-url').value.trim();
+      if (!repoUrl) {
+        messageDiv.textContent = 'Please enter a repository URL';
+        messageDiv.className = 'error';
+        return;
+      }
+
+      // Clear previous messages
+      messageDiv.textContent = '';
+      messageDiv.className = '';
+
+      try {
+        // Send repo URL to n8n webhook
+        const response = await fetch('http://localhost:5678/webhook-test/submit-repo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ repo_url: repoUrl })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || 'Failed to submit');
+        }
+
+        messageDiv.textContent = 'Repo submitted successfully!';
+        messageDiv.className = 'success';
+      } catch (err) {
+        console.error(err);
+        messageDiv.textContent = 'Error submitting repo: ' + err.message;
+        messageDiv.className = 'error';
+      }
+    });
+  </script>
+</body>
+</html>
+ -->
+
+
+
